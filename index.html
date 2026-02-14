@@ -1,0 +1,1789 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Contabilità Totale v3.3 – Banca+Cassa + PDF Paghe/F24 + Fatture (XML/PDF) + Riconciliazione</title>
+<style>
+  :root{ --primary:#2563eb; --bg:#f6f7fb; --card:#fff; --muted:#6b7280; --danger:#dc2626; --ok:#16a34a; --line:#e5e7eb; }
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;margin:0;background:var(--bg);color:#111;}
+  header{background:#111;color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+  header h1{font-size:15px;margin:0;font-weight:1000}
+  header .sub{font-size:12px;color:#cbd5e1}
+  .wrap{max-width:1360px;margin:16px auto;padding:0 14px 86px}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 14px}
+  .tab{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 12px;font-weight:1000;cursor:pointer;font-size:13px}
+  .tab.active{background:var(--primary);border-color:var(--primary);color:#fff}
+  .grid{display:grid;grid-template-columns:1.1fr .9fr;gap:14px}
+  @media (max-width: 980px){ .grid{grid-template-columns:1fr} }
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 2px 12px rgba(0,0,0,.04)}
+  h2{font-size:14px;margin:0 0 10px 0}
+  label{display:block;font-weight:1000;font-size:12px;color:#374151;margin:10px 0 6px}
+  input,select,textarea{width:100%;box-sizing:border-box;border:1px solid #d1d5db;border-radius:10px;padding:10px 11px;font-size:14px;background:#fff}
+  textarea{min-height:84px;resize:vertical}
+  .row{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}
+  .row > *{flex:1;min-width:160px}
+  .btn{border:none;border-radius:10px;padding:10px 12px;font-weight:1100;cursor:pointer}
+  .btn.primary{background:var(--primary);color:#fff}
+  .btn.dark{background:#111;color:#fff}
+  .btn.ok{background:var(--ok);color:#fff}
+  .btn.danger{background:var(--danger);color:#fff}
+  .muted{color:var(--muted);font-size:12px;line-height:1.35}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top}
+  th{font-size:12px;color:#374151;text-align:left}
+  .num{text-align:right;white-space:nowrap}
+  .pill{display:inline-block;background:#eef2ff;color:#3730a3;font-size:11px;padding:2px 8px;border-radius:999px;font-weight:1100}
+  .pill.ok{background:#dcfce7;color:#166534}
+  .pill.warn{background:#fef9c3;color:#854d0e}
+  .pill.bad{background:#fee2e2;color:#991b1b}
+  .kpi{display:flex;gap:10px;flex-wrap:wrap}
+  .kpi .box{flex:1;min-width:220px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
+  .kpi .big{font-size:18px;font-weight:1200}
+  .kpi .cap{font-size:11px;color:var(--muted);font-weight:1100;text-transform:uppercase;letter-spacing:.6px}
+  .stickybar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);
+            border-top:1px solid var(--line);padding:10px 14px}
+  .stickybar .inner{max-width:1360px;margin:0 auto;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+  .right{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace}
+  .badge{display:inline-block;padding:2px 8px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:1000;font-size:11px}
+  .smallbtn{padding:6px 8px;border-radius:8px;font-weight:1000}
+  .hintbox{border:1px dashed var(--line);border-radius:12px;padding:10px;background:#fafafa}
+</style>
+</head>
+<body>
+
+<div style="border:1px solid #f59e0b;background:#fffbeb;color:#92400e;border-radius:12px;padding:10px;margin:10px 0;font-weight:800">
+⚠️ iPhone/Safari: per usare <b>IMPORT PDF</b> (banca / buste paga / F24) apri questo file da <b>HTTPS</b> (es. GitHub Pages).
+Se lo apri da <b>File</b> (file://) l'import PDF può essere bloccato. In modalità file:// puoi comunque usare <b>Incolla testo</b>.
+</div>
+
+<header>
+  <div>
+    <h1>Contabilità Totale – v3.3 (Cassa+Banca) • PDF Paghe/F24 • Fatture (XML/PDF) • Riconciliazione (misto)</h1>
+    <div class="sub">Caso A: nome in descrizione banca • supporto acconto/saldo • supporto pagamento cumulativo (1 bonifico → più fatture)</div>
+  </div>
+  <div class="right">
+    <button class="btn dark" onclick="exportCSV()">⬇️ Export Prima Nota CSV</button>
+    <button class="btn ok" onclick="backupJSON()">💾 Backup JSON</button>
+    <button class="btn danger" onclick="resetAll()">🗑️ Reset</button>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab active" data-tab="pdf" onclick="showTab('pdf')">📄 PDF (Paghe/F24)</button>
+    <button class="tab" data-tab="fatture" onclick="showTab('fatture')">🧾 Fatture (XML/PDF)</button>
+    <button class="tab" data-tab="banca" onclick="showTab('banca')">🏦 Banca</button>
+    <button class="tab" data-tab="manuali" onclick="showTab('manuali')">➕ Manuali (Cassa/Banca)</button>
+    <button class="tab" data-tab="dip" onclick="showTab('dip')">👷 Dipendenti & Paghe</button>
+    <button class="tab" data-tab="f24" onclick="showTab('f24')">🧾 F24 (Scadenze)</button>
+    <button class="tab" data-tab="cdc" onclick="showTab('cdc')">🏗️ Centri di costo</button>
+    <button class="tab" data-tab="ric" onclick="showTab('ric')">🔗 Riconciliazione</button>
+    <button class="tab" data-tab="report" onclick="showTab('report')">📊 Report</button>
+    <button class="tab" data-tab="prima" onclick="showTab('prima')">📒 Prima nota</button>
+  </div>
+
+  <!-- PDF -->
+  <section id="tab-pdf">
+    <div class="grid">
+      <div class="card">
+        <h2>Import buste paga PDF</h2>
+        <div class="muted">Carica uno o più PDF. L'app prova a estrarre: <b>Nome</b>, <b>mese/anno</b>, <b>netto</b> e crea una <b>scadenza paga</b>.</div>
+        <div class="hintbox muted">
+          ℹ️ Parser PDF tramite <b>PDF.js</b> (online). Se offline usa “Incolla testo”.
+        </div>
+
+        <label>File PDF cedolini</label>
+        <input type="file" id="pdfPays" accept="application/pdf" multiple />
+
+        <div class="row">
+          <div>
+            <label>CDC default</label>
+            <select id="pdfPayCdc"></select>
+          </div>
+          <div><button class="btn primary" style="width:100%" onclick="importPayrollPDFs()">Importa PDF Paghe</button></div>
+        </div>
+
+        <label>Offline: incolla testo cedolino</label>
+        <textarea id="pastePayText" placeholder="Copia/incolla qui il testo del cedolino..."></textarea>
+        <button class="btn dark" style="width:100%" onclick="importPayrollFromText()">Crea scadenza da testo</button>
+
+        <div class="muted" id="pdfPayLog"></div>
+      </div>
+
+      <div class="card">
+        <h2>Import F24 PDF</h2>
+        <div class="muted">Carica uno o più PDF F24. L'app prova a leggere: <b>periodo</b>, <b>saldo finale</b> e crea una <b>scadenza F24</b>.</div>
+
+        <label>File PDF F24</label>
+        <input type="file" id="pdfF24" accept="application/pdf" multiple />
+
+        <div class="row">
+          <div>
+            <label>CDC default</label>
+            <select id="pdfF24Cdc"></select>
+          </div>
+          <div><button class="btn primary" style="width:100%" onclick="importF24PDFs()">Importa PDF F24</button></div>
+        </div>
+
+        <label>Offline: incolla testo F24</label>
+        <textarea id="pasteF24Text" placeholder="Copia/incolla qui il testo del F24..."></textarea>
+        <button class="btn dark" style="width:100%" onclick="importF24FromText()">Crea F24 da testo</button>
+
+        <div class="muted" id="pdfF24Log"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FATTURE -->
+  <section id="tab-fatture" style="display:none">
+    <div class="grid">
+      <div class="card">
+        <h2>Import fatture (XML fattura elettronica + PDF standard)</h2>
+        <div class="muted">
+          Supporto: <b>A</b> (PDF standard) + <b>C</b> (XML SdI). Pagamenti <b>misti</b> (C): singolo, spezzato, cumulativo.
+        </div>
+
+        <div class="hintbox muted">
+          ✅ XML è il più preciso. PDF è “best effort” (dipende dal formato).<br>
+          Suggerimento: da Aruba scarica gli <b>XML</b> quando puoi.
+        </div>
+
+        <div class="row">
+          <div>
+            <label>Tipo documento importato</label>
+            <select id="invType">
+              <option value="acquisto" selected>Acquisto (fornitore) – Uscita</option>
+              <option value="vendita">Vendita (cliente) – Entrata</option>
+            </select>
+          </div>
+          <div>
+            <label>CDC default</label>
+            <select id="invCdc"></select>
+          </div>
+        </div>
+
+        <label>Importa XML fattura elettronica (SdI)</label>
+        <input type="file" id="invXml" accept=".xml,text/xml,application/xml" multiple />
+        <button class="btn primary" style="width:100%" onclick="importInvoiceXMLs()">Importa XML</button>
+
+        <label style="margin-top:12px">Importa PDF fattura (standard)</label>
+        <input type="file" id="invPdf" accept="application/pdf" multiple />
+        <button class="btn primary" style="width:100%" onclick="importInvoicePDFs()">Importa PDF</button>
+
+        <label style="margin-top:12px">Offline: incolla testo fattura (facoltativo)</label>
+        <textarea id="pasteInvText" placeholder="Copia/incolla qui il testo della fattura..."></textarea>
+        <button class="btn dark" style="width:100%" onclick="importInvoiceFromText()">Crea fattura da testo</button>
+
+        <div class="muted" id="invLog"></div>
+      </div>
+
+      <div class="card">
+        <h2>Fatture (aperte/pagate)</h2>
+        <div class="muted">Le fatture “aperte” sono quelle ancora da riconciliare con la banca.</div>
+
+        <label>Filtro fornitore/cliente</label>
+        <input id="invFilter" placeholder="Cerca..." oninput="renderInvoices()" />
+
+        <div style="overflow:auto;max-height:760px;margin-top:10px">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Parte</th>
+                <th>N.</th>
+                <th>CDC</th>
+                <th class="num">Totale</th>
+                <th>Stato</th>
+              </tr>
+            </thead>
+            <tbody id="invTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BANCA -->
+  <section id="tab-banca" style="display:none">
+    <div class="grid">
+      <div class="card">
+        <h2>Import estratto conto (CSV Intesa)</h2>
+        <div class="muted">Importa il CSV. I movimenti importati sono “conto banca”.</div>
+
+        <label>File CSV</label>
+        <input type="file" id="bankFile" accept=".csv,.txt" />
+
+        <div class="row">
+          <div>
+            <label>Separatore</label>
+            <select id="bankSep">
+              <option value="auto" selected>Auto</option>
+              <option value=";">;</option>
+              <option value=",">,</option>
+              <option value="\t">Tab</option>
+            </select>
+          </div>
+          <div>
+            <label>Formato data</label>
+            <select id="bankDateFmt">
+              <option value="auto" selected>Auto</option>
+              <option value="dd/mm/yyyy">dd/mm/yyyy</option>
+              <option value="yyyy-mm-dd">yyyy-mm-dd</option>
+            </select>
+          </div>
+          <div><button class="btn primary" style="width:100%" onclick="importBank()">Importa movimenti</button></div>
+        </div>
+
+        <div class="card" style="margin-top:12px;border-style:dashed">
+          <h2>Mappatura colonne (se serve)</h2>
+          <div class="row">
+            <div><label>Colonna Data</label><select id="mapDate"></select></div>
+            <div><label>Colonna Descrizione</label><select id="mapDesc"></select></div>
+            <div><label>Colonna Importo</label><select id="mapAmt"></select></div>
+            <div><button class="btn dark" style="width:100%" onclick="reparseBankWithMap()">Ricalcola</button></div>
+          </div>
+          <div class="muted" id="bankMapHint"></div>
+        </div>
+
+        <div class="card" style="margin-top:12px">
+          <h2>Saldo atteso vs reale (Banca + Cassa)</h2>
+          <div class="row">
+            <div><label>Saldo iniziale BANCA (€)</label><input id="saldoIniBanca" type="number" step="0.01" value="0" oninput="saveSettings(); renderDashboard()" /></div>
+            <div><label>Saldo reale BANCA (€)</label><input id="saldoRealeBanca" type="number" step="0.01" value="0" oninput="saveSettings(); renderDashboard()" /></div>
+            <div><label>Saldo iniziale CASSA (€)</label><input id="saldoIniCassa" type="number" step="0.01" value="0" oninput="saveSettings(); renderDashboard()" /></div>
+            <div><label>Saldo reale CASSA (€)</label><input id="saldoRealeCassa" type="number" step="0.01" value="0" oninput="saveSettings(); renderDashboard()" /></div>
+          </div>
+          <div class="row">
+            <div>
+              <label>Periodo dashboard</label>
+              <select id="dashPeriod" onchange="renderDashboard()">
+                <option value="mese" selected>Questo mese</option>
+                <option value="tutto">Tutto</option>
+              </select>
+            </div>
+          </div>
+          <div class="kpi" style="margin-top:10px">
+            <div class="box"><div class="cap">Banca atteso</div><div class="big" id="bancaAtteso">€ 0,00</div><div class="muted">Saldo iniziale + movimenti + manuali banca</div></div>
+            <div class="box"><div class="cap">Banca scostamento</div><div class="big" id="bancaDiff">€ 0,00</div><div class="muted">(reale - atteso)</div></div>
+            <div class="box"><div class="cap">Cassa atteso</div><div class="big" id="cassaAtteso">€ 0,00</div><div class="muted">Saldo iniziale + manuali cassa</div></div>
+            <div class="box"><div class="cap">Cassa scostamento</div><div class="big" id="cassaDiff">€ 0,00</div><div class="muted">(reale - atteso)</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Movimenti banca</h2>
+        <div class="muted">Puoi assegnare categoria e centro di costo. “Riconciliato” = legato a Paga/F24/Fattura.</div>
+
+        <label>Filtro testo</label>
+        <input id="bankFilter" placeholder="Cerca in descrizione..." oninput="renderBank()" />
+
+        <div style="overflow:auto;max-height:720px;margin-top:10px">
+          <table>
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Descrizione</th>
+                <th>Categoria</th>
+                <th>CDC</th>
+                <th class="num">Importo</th>
+                <th>Stato</th>
+              </tr>
+            </thead>
+            <tbody id="bankTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MANUALI -->
+  <section id="tab-manuali" style="display:none">
+    <div class="grid">
+      <div class="card">
+        <h2>Inserimento manuale (Cassa o Banca)</h2>
+        <div class="muted">Contanti, aggiustamenti o movimenti non presenti nel CSV.</div>
+        <div class="row">
+          <div><label>Data</label><input id="mDate" type="date" /></div>
+          <div><label>Conto</label><select id="mAccount"><option value="cassa" selected>Cassa</option><option value="banca">Banca</option></select></div>
+          <div><label>Categoria</label><select id="mCat">
+            <option value="F24">F24 / Tributi</option><option value="Stipendi">Stipendi</option><option value="Fatture">Fatture</option>
+            <option value="Spese">Spese generiche</option><option value="Carburante">Carburante</option>
+            <option value="Incasso cliente">Incasso cliente</option><option value="Pagamento fornitore">Pagamento fornitore</option><option value="Altro" selected>Altro</option>
+          </select></div>
+        </div>
+        <div class="row">
+          <div><label>Descrizione</label><input id="mDesc" placeholder="Es. contanti, spesa, anticipo..." /></div>
+          <div><label>CDC</label><select id="mCdc"></select></div>
+          <div><label>Importo (€) + = Entrata, - = Uscita</label><input id="mAmt" type="number" step="0.01" placeholder="-100.00" /></div>
+          <div><button class="btn primary" style="width:100%" onclick="addManual()">Aggiungi</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Movimenti manuali</h2>
+        <div style="overflow:auto;max-height:760px;margin-top:10px">
+          <table>
+            <thead><tr><th>Data</th><th>Conto</th><th>Descrizione</th><th>Categoria</th><th>CDC</th><th class="num">Importo</th><th></th></tr></thead>
+            <tbody id="manTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DIP -->
+  <section id="tab-dip" style="display:none">
+    <div class="grid">
+      <div class="card">
+        <h2>Dipendenti</h2>
+        <div class="muted">Facoltativo: puoi generare paghe da anagrafica oppure importare da PDF.</div>
+        <div class="row">
+          <div><label>Nome dipendente</label><input id="eName" placeholder="Mario Rossi" /></div>
+          <div><label>Netto mensile (€)</label><input id="eNet" type="number" step="0.01" placeholder="0.00" /></div>
+          <div><label>Giorno pagamento</label><input id="ePayDay" type="number" min="1" max="31" value="27" /></div>
+        </div>
+        <div class="row">
+          <div><label>CDC default</label><select id="eCdc"></select></div>
+          <div><button class="btn primary" style="width:100%" onclick="addEmployee()">Salva dipendente</button></div>
+        </div>
+        <div class="card" style="margin-top:12px;border-style:dashed">
+          <h2>Genera paghe per mese</h2>
+          <div class="row">
+            <div><label>Mese</label><input id="payMonth" type="month" /></div>
+            <div><button class="btn dark" style="width:100%" onclick="generatePayroll()">Genera</button></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Scadenze paghe</h2>
+        <div style="overflow:auto;max-height:760px;margin-top:10px">
+          <table>
+            <thead><tr><th>Mese</th><th>Dipendente</th><th>Scadenza</th><th>CDC</th><th class="num">Importo</th><th>Stato</th></tr></thead>
+            <tbody id="payTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- F24 -->
+  <section id="tab-f24" style="display:none">
+    <div class="grid">
+      <div class="card">
+        <h2>F24 strutturati</h2>
+        <div class="row">
+          <div><label>Tipo</label><select id="fTipo"><option value="IVA">IVA</option><option value="INPS">INPS</option><option value="IRPEF">IRPEF</option><option value="INAIL">INAIL</option><option value="Altro" selected>Altro</option></select></div>
+          <div><label>Periodo</label><input id="fPeriodo" type="month" /></div>
+          <div><label>Scadenza</label><input id="fDue" type="date" /></div>
+        </div>
+        <div class="row">
+          <div><label>Importo (€)</label><input id="fAmt" type="number" step="0.01" placeholder="0.00" /></div>
+          <div><label>Note</label><input id="fNote" placeholder="opzionale" /></div>
+          <div><label>CDC</label><select id="fCdc"></select></div>
+          <div><button class="btn primary" style="width:100%" onclick="addF24()">Aggiungi</button></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Scadenze F24</h2>
+        <div style="overflow:auto;max-height:760px;margin-top:10px">
+          <table>
+            <thead><tr><th>Tipo</th><th>Periodo</th><th>Scadenza</th><th>CDC</th><th class="num">Importo</th><th>Stato</th></tr></thead>
+            <tbody id="f24Tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CDC -->
+  <section id="tab-cdc" style="display:none">
+    <div class="grid">
+      <div class="card">
+        <h2>Centri di costo</h2>
+        <div class="row">
+          <div><label>Nuovo CDC</label><input id="cdcName" placeholder="Es. Cantiere Via Roma" /></div>
+          <div><button class="btn primary" style="width:100%" onclick="addCdc()">Aggiungi</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Elenco CDC</h2>
+        <div style="overflow:auto;max-height:760px;margin-top:10px">
+          <table><thead><tr><th>Centro di costo</th><th></th></tr></thead><tbody id="cdcTbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RIC -->
+  <section id="tab-ric" style="display:none">
+    <div class="grid">
+      <div class="card">
+        <h2>Riconciliazione automatica (Paghe + F24 + Fatture)</h2>
+        <div class="muted">
+          - Paghe: cerca movimenti con <b>nome dipendente</b><br>
+          - F24: cerca parole chiave (F24/Entrate/INPS…)<br>
+          - Fatture: cerca <b>nome fornitore</b> e gestisce <b>spezzato</b> e <b>cumulativo</b>
+        </div>
+        <div class="row">
+          <div><label>Tolleranza importo (€)</label><input id="tolAmt" type="number" step="0.01" value="3.00" /></div>
+          <div><label>Finestra giorni (±)</label><input id="tolDays" type="number" step="1" value="35" /></div>
+          <div><label>Max movimenti da sommare</label><select id="maxParts"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></div>
+          <div><button class="btn primary" style="width:100%" onclick="runAutoReconcile()">Esegui</button></div>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <div>
+            <label><input type="checkbox" id="autoConfirm" checked style="width:auto;margin-right:8px;transform:scale(1.05)"> Auto-conferma (alta confidenza)</label>
+            <div class="muted">Se attivo, l'app chiude automaticamente i match con score ≥ soglia e senza conflitti.</div>
+          </div>
+          <div>
+            <label>Soglia score auto</label>
+            <input id="autoScore" type="number" step="1" value="92" />
+          </div>
+          <div>
+            <label>Modalità</label>
+            <select id="autoMode">
+              <option value="after" selected>Dopo la scansione</option>
+              <option value="only">Solo auto (mostra residue)</option>
+              <option value="off">Mai</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="muted" id="ricHint"></div>
+      </div>
+
+      <div class="card">
+        <h2>Proposte</h2>
+        <div style="overflow:auto;max-height:760px;margin-top:10px">
+          <table>
+            <thead><tr><th>Tipo</th><th>Oggetto</th><th>Match</th><th class="num">Score</th><th></th></tr></thead>
+            <tbody id="ricTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- REPORT -->
+  <section id="tab-report" style="display:none">
+    <div class="grid">
+      <div class="card">
+        <h2>Report mensile</h2>
+        <div class="row">
+          <div><label>Mese</label><input id="repMonth" type="month" /></div>
+          <div><button class="btn primary" style="width:100%" onclick="renderReport()">Aggiorna</button></div>
+        </div>
+        <div class="kpi" style="margin-top:10px">
+          <div class="box"><div class="cap">Avere (entrate)</div><div class="big" id="repIn">€ 0,00</div></div>
+          <div class="box"><div class="cap">Dare (uscite)</div><div class="big" id="repOut">€ 0,00</div></div>
+          <div class="box"><div class="cap">Saldo mese</div><div class="big" id="repSaldo">€ 0,00</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Dettaglio per categoria / CDC</h2>
+        <div style="overflow:auto;max-height:760px;margin-top:10px">
+          <table><thead><tr><th>Raggruppamento</th><th class="num">Entrate</th><th class="num">Uscite</th></tr></thead><tbody id="repTbody"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRIMA NOTA -->
+  <section id="tab-prima" style="display:none">
+    <div class="grid">
+      <div class="card">
+        <h2>Filtri (prima nota)</h2>
+        <div class="row">
+          <div><label>Da</label><input id="pnFrom" type="date" /></div>
+          <div><label>A</label><input id="pnTo" type="date" /></div>
+          <div><button class="btn primary" style="width:100%" onclick="renderPrimaNota()">Aggiorna</button></div>
+        </div>
+        <div class="kpi" style="margin-top:10px">
+          <div class="box"><div class="cap">Avere (Entrate)</div><div class="big" id="pnAvere">€ 0,00</div></div>
+          <div class="box"><div class="cap">Dare (Uscite)</div><div class="big" id="pnDare">€ 0,00</div></div>
+          <div class="box"><div class="cap">Saldo</div><div class="big" id="pnSaldo">€ 0,00</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Prima nota (banca + manuali)</h2>
+        <div style="overflow:auto;max-height:760px;margin-top:10px">
+          <table>
+            <thead><tr><th>Data</th><th>Conto</th><th>Causale</th><th>Categoria</th><th>CDC</th><th class="num">Avere</th><th class="num">Dare</th></tr></thead>
+            <tbody id="pnTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<div class="stickybar">
+  <div class="inner">
+    <div class="muted">Dati salvati in locale (browser). Fai backup ogni mese.</div>
+    <div class="right">
+      <label class="btn dark" style="display:inline-block">
+        ♻️ Ripristina JSON
+        <input type="file" id="restoreFile" accept=".json" style="display:none" onchange="restoreJSON(event)">
+      </label>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ====================== PDF.js Loader (online) ====================== */
+let pdfjsReady=false;
+async function ensurePDFJS(){
+  if(pdfjsReady) return true;
+  const urls=["https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.min.mjs"];
+  for(const u of urls){
+    try{
+      const mod = await import(u);
+      mod.GlobalWorkerOptions.workerSrc="https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/pdf.worker.min.mjs";
+      window._pdfjs = mod;
+      pdfjsReady=true;
+      return true;
+    }catch(e){}
+  }
+  return false;
+}
+async function pdfToText(file){
+  const ok=await ensurePDFJS();
+  if(!ok) throw new Error("PDF.js non disponibile (offline).");
+  const buf=await file.arrayBuffer();
+  const pdf=await window._pdfjs.getDocument({data:buf}).promise;
+  let full="";
+  for(let p=1;p<=pdf.numPages;p++){
+    const page=await pdf.getPage(p);
+    const content=await page.getTextContent();
+    full += "\n" + content.items.map(it=>it.str).filter(Boolean).join(" ");
+  }
+  return full;
+}
+
+/* ====================== IndexedDB ====================== */
+const DB_NAME="contabilita_totale_intesa_v33";
+const DB_VER=1;
+let db;
+function openDB(){
+  return new Promise((resolve,reject)=>{
+    const req=indexedDB.open(DB_NAME,DB_VER);
+    req.onupgradeneeded=(e)=>{
+      const d=e.target.result;
+      const stores=[['bank','id'],['manual','id'],['employees','id'],['payroll','id'],['f24','id'],['invoices','id'],['cdc','id'],['meta','k'],['recprops','id']];
+      for(const [name,key] of stores){
+        if(!d.objectStoreNames.contains(name)) d.createObjectStore(name,{keyPath:key});
+      }
+    };
+    req.onsuccess=()=>{db=req.result; resolve(db);};
+    req.onerror=()=>reject(req.error);
+  });
+}
+function tx(store,mode='readonly'){return db.transaction(store,mode).objectStore(store);}
+function getAll(store){return new Promise((res,rej)=>{const r=tx(store).getAll(); r.onsuccess=()=>res(r.result||[]); r.onerror=()=>rej(r.error);});}
+function put(store,val){return new Promise((res,rej)=>{const r=tx(store,'readwrite').put(val); r.onsuccess=()=>res(true); r.onerror=()=>rej(r.error);});}
+function del(store,key){return new Promise((res,rej)=>{const r=tx(store,'readwrite').delete(key); r.onsuccess=()=>res(true); r.onerror=()=>rej(r.error);});}
+function clear(store){return new Promise((res,rej)=>{const r=tx(store,'readwrite').clear(); r.onsuccess=()=>res(true); r.onerror=()=>rej(r.error);});}
+
+/* ====================== State ====================== */
+let bankRaw=null, bankHeaders=[], bankRows=[];
+let bank=[], manual=[], employees=[], payroll=[], f24=[], invoices=[], cdcs=[], recprops=[];
+let settings={saldoIniBanca:0,saldoRealeBanca:0,saldoIniCassa:0,saldoRealeCassa:0};
+
+/* ====================== Tabs ====================== */
+function showTab(name){
+  for(const b of document.querySelectorAll('.tab')) b.classList.toggle('active', b.dataset.tab===name);
+  for(const sec of ['pdf','fatture','banca','manuali','dip','f24','cdc','ric','report','prima']){
+    document.getElementById('tab-'+sec).style.display = (sec===name)?'block':'none';
+  }
+  if(name==='fatture') renderInvoices();
+  if(name==='banca'){ renderBank(); renderDashboard(); }
+  if(name==='manuali') renderManual();
+  if(name==='dip') renderPayroll();
+  if(name==='f24') renderF24();
+  if(name==='cdc') renderCdcs();
+  if(name==='ric') renderRecProps();
+  if(name==='report') renderReport();
+  if(name==='prima') renderPrimaNota();
+}
+
+/* ====================== Utils ====================== */
+function norm(s){return (s||'').toString().trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function parseMoney(x){
+  if(x==null) return 0;
+  const s=(''+x).replace(/\./g,'').replace(',', '.').replace(/[^\d.\-]/g,'');
+  const n=parseFloat(s); return isNaN(n)?0:n;
+}
+function fmtEUR(n){return (n||0).toLocaleString('it-IT',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function escapeHtml(str){return (str??'').toString().replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#039;');}
+function daysBetween(iso1,iso2){
+  if(!iso1||!iso2) return 9999;
+  const d1=new Date(iso1+'T00:00:00'), d2=new Date(iso2+'T00:00:00');
+  return Math.abs(Math.round((d1-d2)/(1000*60*60*24)));
+}
+function todayISO(){
+  const d=new Date();
+  return new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+}
+function startOfThisMonthISO(){
+  const d=new Date();
+  const first=new Date(d.getFullYear(),d.getMonth(),1);
+  return new Date(first.getTime()-first.getTimezoneOffset()*60000).toISOString().slice(0,10);
+}
+function uuid(){return (crypto?.randomUUID?.() || (Date.now().toString(16)+Math.random().toString(16).slice(2)));}
+function ymFromISO(iso){return (iso||'').slice(0,7);}
+
+/* ====================== CDC ====================== */
+async function addCdc(){
+  const name=document.getElementById('cdcName').value.trim();
+  if(!name){alert('Inserisci un nome.');return;}
+  await put('cdc',{id:uuid(),name});
+  document.getElementById('cdcName').value='';
+  await loadAll(); populateCdcSelects(); renderCdcs(); renderBank(); renderManual(); renderPayroll(); renderF24(); renderInvoices(); renderPrimaNota(); renderReport();
+}
+async function deleteCdc(id){
+  await del('cdc',id);
+  await loadAll(); populateCdcSelects(); renderCdcs(); renderBank(); renderManual(); renderPayroll(); renderF24(); renderInvoices(); renderPrimaNota(); renderReport();
+}
+function renderCdcs(){
+  const tb=document.getElementById('cdcTbody'); tb.innerHTML='';
+  const rows=[...cdcs].sort((a,b)=>a.name.localeCompare(b.name));
+  for(const c of rows){
+    tb.insertAdjacentHTML('beforeend',`<tr><td>${escapeHtml(c.name)}</td><td class="num"><button class="btn danger smallbtn" onclick="deleteCdc('${c.id}')">X</button></td></tr>`);
+  }
+}
+function populateCdcSelects(){
+  const opts=[{id:'',name:'—'},...cdcs];
+  const fill=(id)=>{
+    const sel=document.getElementById(id); if(!sel) return;
+    const cur=sel.value;
+    sel.innerHTML='';
+    for(const o of opts){
+      const opt=document.createElement('option'); opt.value=o.id; opt.textContent=o.name; sel.appendChild(opt);
+    }
+    if([...sel.options].some(x=>x.value===cur)) sel.value=cur;
+  };
+  ['mCdc','eCdc','fCdc','pdfPayCdc','pdfF24Cdc','invCdc'].forEach(fill);
+}
+
+/* ====================== Categories ====================== */
+function autoCategory(desc,amount){
+  const d=norm(desc);
+  if(d.includes('f24')||d.includes('deleghe')||d.includes('fisco')||d.includes('agenzia entrate')) return 'F24';
+  if(d.includes('stipend')||d.includes('paghe')||d.includes('cedolino')||d.includes('salari')) return 'Stipendi';
+  if(d.includes('fattura')||d.includes('ft')||d.includes('invoice')) return 'Fatture';
+  if(d.includes('pos')||d.includes('carta')||d.includes('bancomat')) return 'Spese';
+  if(d.includes('carbur')||d.includes('benz')||d.includes('diesel')) return 'Carburante';
+  if(amount>0 && (d.includes('bonifico a vostro favore')||d.includes('accredito'))) return 'Incasso cliente';
+  if(amount<0 && (d.includes('bonifico')||d.includes('pagamento'))) return 'Pagamento fornitore';
+  return 'Altro';
+}
+const CAT_OPTS=['F24','Stipendi','Fatture','Spese','Carburante','Incasso cliente','Pagamento fornitore','Altro'];
+
+/* ====================== PDF/Text parsing heuristics ====================== */
+const IT_MONTHS={'gennaio':'01','febbraio':'02','marzo':'03','aprile':'04','maggio':'05','giugno':'06','luglio':'07','agosto':'08','settembre':'09','ottobre':'10','novembre':'11','dicembre':'12'};
+function extractPayrollFromText(txt){
+  const T=(' '+(txt||'').replace(/\s+/g,' ').trim()+' ');
+  const nT=norm(T);
+  let name=null;
+  const mName=T.match(/\b([A-ZÀ-Ü]{3,})\s+([A-ZÀ-Ü]{3,})\b/);
+  if(mName) name=(mName[1]+' '+mName[2]).trim();
+  let month=null, year=null;
+  const mMY=nT.match(/\b(gennaio|febbraio|marzo|aprile|maggio|giugno|luglio|agosto|settembre|ottobre|novembre|dicembre)\s+(20\d{2})\b/);
+  if(mMY){month=IT_MONTHS[mMY[1]]; year=mMY[2];}
+  const mPer=nT.match(/\b(0[1-9]|1[0-2])\s*\/?\s*(20\d{2})\b/);
+  if(!month && mPer){month=mPer[1]; year=mPer[2];}
+  let ym=null; if(year&&month) ym=`${year}-${month}`;
+  let netto=null;
+  const amtRe=/\b(\d{1,3}(?:[\.\s]\d{3})*(?:,\d{2})|\d+(?:,\d{2}))\b/g;
+  const idx=nT.indexOf('netto');
+  if(idx>=0){
+    const win=T.slice(Math.max(0,idx-60),Math.min(T.length,idx+180));
+    const m=win.match(amtRe);
+    if(m&&m.length) netto=parseMoney(m[m.length-1]);
+  }
+  if(netto==null){
+    const m=T.match(amtRe);
+    if(m&&m.length) netto=parseMoney(m[m.length-1]);
+  }
+  return {name,ym,netto};
+}
+function extractF24FromText(txt){
+  const T=(' '+(txt||'').replace(/\s+/g,' ').trim()+' ');
+  const nT=norm(T);
+  let periodo=null;
+  const mPer=nT.match(/\b(0[1-9]|1[0-2])\s*\/?\s*(20\d{2})\b/);
+  if(mPer) periodo=`${mPer[2]}-${mPer[1]}`;
+  const amtRe=/\b(\d{1,3}(?:[\.\s]\d{3})*(?:,\d{2})|\d+(?:,\d{2}))\b/g;
+  let amount=null;
+  const idx=nT.indexOf('saldo finale');
+  if(idx>=0){
+    const win=T.slice(Math.max(0,idx-40),Math.min(T.length,idx+160));
+    const m=win.match(amtRe); if(m&&m.length) amount=parseMoney(m[m.length-1]);
+  }
+  if(amount==null){
+    const all=(T.match(amtRe)||[]).map(parseMoney).filter(x=>x>0);
+    if(all.length) amount=all.sort((a,b)=>b-a)[0];
+  }
+  return {periodo,amount};
+}
+function extractInvoiceFromText(txt){
+  const T=(' '+(txt||'').replace(/\s+/g,' ').trim()+' ');
+  const nT=norm(T);
+
+  // date: first dd/mm/yyyy or yyyy-mm-dd
+  let date=null;
+  const mDMY=T.match(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/);
+  if(mDMY){
+    const dd=mDMY[1].padStart(2,'0'), mm=mDMY[2].padStart(2,'0'), yy=mDMY[3];
+    date=`${yy}-${mm}-${dd}`;
+  } else {
+    const mYMD=T.match(/\b(\d{4})-(\d{1,2})-(\d{1,2})\b/);
+    if(mYMD) date=`${mYMD[1]}-${mYMD[2].padStart(2,'0')}-${mYMD[3].padStart(2,'0')}`;
+  }
+
+  // number: "fattura n" / "n." / "numero"
+  let number=null;
+  const mNum=nT.match(/fattura\s*(n\.?|nr\.?|numero)?\s*([a-z0-9\/-]{2,})/);
+  if(mNum) number=mNum[2].toUpperCase();
+
+  // total: look for "totale" near amount; else largest amount
+  const amtRe=/\b(\d{1,3}(?:[\.\s]\d{3})*(?:,\d{2})|\d+(?:,\d{2}))\b/g;
+  let total=null;
+  const idxTot=nT.lastIndexOf('totale');
+  if(idxTot>=0){
+    const win=T.slice(Math.max(0,idxTot-60),Math.min(T.length,idxTot+220));
+    const m=win.match(amtRe);
+    if(m&&m.length) total=parseMoney(m[m.length-1]);
+  }
+  if(total==null){
+    const all=(T.match(amtRe)||[]).map(parseMoney).filter(x=>x>0);
+    if(all.length) total=all.sort((a,b)=>b-a)[0];
+  }
+
+  // party: first uppercase-ish company line (weak)
+  let party=null;
+  const mParty=T.match(/\b([A-ZÀ-Ü]{3,}(?:\s+[A-ZÀ-Ü]{2,}){1,6})\b/);
+  if(mParty) party=mParty[1].trim();
+
+  return {date,number,total,party};
+}
+
+/* ====================== Helpers for dates ====================== */
+function monthToISODate(ym, day){
+  const [y,m]=ym.split('-').map(x=>parseInt(x,10));
+  if(!y||!m) return null;
+  const last=new Date(Date.UTC(y,m,0)).getUTCDate();
+  const dd=Math.min(Math.max(day,1),last);
+  return `${String(y).padStart(4,'0')}-${String(m).padStart(2,'0')}-${String(dd).padStart(2,'0')}`;
+}
+
+/* ====================== Create records ====================== */
+async function createPayrollDue(name,ym,netto,cdcId,source){
+  if(!name||!ym||!netto||netto<=0) return {ok:false,reason:'dati incompleti'};
+  const due=monthToISODate(ym,27);
+  const rec={id:uuid(),month:ym,employeeId:null,employeeName:name,due,amount:-Math.abs(netto),cdcId:cdcId||'',status:'open',paidDate:null,bankIds:[],source:source||'PDF'};
+  await put('payroll',rec); return {ok:true,rec};
+}
+async function createF24Due(periodo,amount,cdcId,source){
+  if(!amount||amount<=0) return {ok:false,reason:'importo mancante'};
+  const rec={id:uuid(),tipo:'Altro',periodo:periodo||null,due:todayISO(),amount:-Math.abs(amount),note:source||'PDF',cdcId:cdcId||'',status:'open',paidDate:null,bankIds:[],source:source||'PDF'};
+  await put('f24',rec); return {ok:true,rec};
+}
+async function createInvoice(party,date,number,total,cdcId,invType,source){
+  if(!party||!total||total<=0) return {ok:false,reason:'dati incompleti (parte o totale)'};
+  const sign = (invType==='vendita') ? +1 : -1;
+  const rec={
+    id:uuid(),
+    type: invType||'acquisto',
+    party,
+    date: date||todayISO(),
+    number: number||null,
+    total: sign*Math.abs(total),
+    cdcId: cdcId||'',
+    status:'open',
+    paidDate:null,
+    bankIds: [],
+    source: source||'XML/PDF'
+  };
+  await put('invoices',rec);
+  return {ok:true,rec};
+}
+
+/* ====================== Import PDF/Text for payroll/f24 ====================== */
+async function importPayrollFromText(){
+  const txt=document.getElementById('pastePayText').value;
+  if(!txt.trim()){alert('Incolla il testo del cedolino');return;}
+  const cdcId=document.getElementById('pdfPayCdc').value||'';
+  const r=extractPayrollFromText(txt);
+  const out=await createPayrollDue(r.name,r.ym,r.netto,cdcId,'TESTO');
+  await loadAll(); renderPayroll();
+  document.getElementById('pdfPayLog').textContent=out.ok?`✅ Scadenza paga: ${r.name} • ${r.ym} • € ${fmtEUR(r.netto)}`:`❌ Non riesco: ${out.reason}`;
+}
+async function importF24FromText(){
+  const txt=document.getElementById('pasteF24Text').value;
+  if(!txt.trim()){alert('Incolla il testo F24');return;}
+  const cdcId=document.getElementById('pdfF24Cdc').value||'';
+  const r=extractF24FromText(txt);
+  const out=await createF24Due(r.periodo,r.amount,cdcId,'TESTO');
+  await loadAll(); renderF24();
+  document.getElementById('pdfF24Log').textContent=out.ok?`✅ F24: periodo ${r.periodo||'-'} • € ${fmtEUR(r.amount)}`:`❌ Non riesco: ${out.reason}`;
+}
+async function importPayrollPDFs(){
+  const files=[...(document.getElementById('pdfPays').files||[])];
+  if(!files.length){alert('Seleziona almeno un PDF');return;}
+  const cdcId=document.getElementById('pdfPayCdc').value||'';
+  let ok=0,fail=0;
+  document.getElementById('pdfPayLog').textContent='⏳ Elaborazione...';
+  for(const f of files){
+    try{
+      const txt=await pdfToText(f);
+      const r=extractPayrollFromText(txt);
+      const out=await createPayrollDue(r.name,r.ym,r.netto,cdcId,'PDF:'+f.name);
+      if(out.ok) ok++; else fail++;
+    }catch(e){fail++;}
+  }
+  await loadAll(); renderPayroll();
+  document.getElementById('pdfPayLog').textContent=`✅ Import paghe: OK=${ok}, FAIL=${fail}`;
+}
+async function importF24PDFs(){
+  const files=[...(document.getElementById('pdfF24').files||[])];
+  if(!files.length){alert('Seleziona almeno un PDF');return;}
+  const cdcId=document.getElementById('pdfF24Cdc').value||'';
+  let ok=0,fail=0;
+  document.getElementById('pdfF24Log').textContent='⏳ Elaborazione...';
+  for(const f of files){
+    try{
+      const txt=await pdfToText(f);
+      const r=extractF24FromText(txt);
+      const out=await createF24Due(r.periodo,r.amount,cdcId,'PDF:'+f.name);
+      if(out.ok) ok++; else fail++;
+    }catch(e){fail++;}
+  }
+  await loadAll(); renderF24();
+  document.getElementById('pdfF24Log').textContent=`✅ Import F24: OK=${ok}, FAIL=${fail}`;
+}
+
+/* ====================== Import invoices XML/PDF/Text ====================== */
+function textByLocalName(doc, name){
+  const el=[...doc.getElementsByTagName('*')].find(e=>e.localName===name);
+  return el?.textContent?.trim() || null;
+}
+function firstByLocalName(parent, name){
+  const el=[...parent.getElementsByTagName('*')].find(e=>e.localName===name);
+  return el || null;
+}
+function getPartyFromFattura(doc){
+  // CedentePrestatore: Denominazione or Cognome+Nome
+  const cp=[...doc.getElementsByTagName('*')].find(e=>e.localName==='CedentePrestatore');
+  if(!cp) return null;
+  const denom = firstByLocalName(cp,'Denominazione')?.textContent?.trim();
+  const cogn = firstByLocalName(cp,'Cognome')?.textContent?.trim();
+  const nome = firstByLocalName(cp,'Nome')?.textContent?.trim();
+  return denom || ([cogn,nome].filter(Boolean).join(' ')||null);
+}
+function getDocNumber(doc){
+  const dn=[...doc.getElementsByTagName('*')].find(e=>e.localName==='Numero');
+  return dn?.textContent?.trim() || null;
+}
+function getDocDate(doc){
+  const dd=[...doc.getElementsByTagName('*')].find(e=>e.localName==='Data');
+  const v=dd?.textContent?.trim()||null;
+  // expected YYYY-MM-DD
+  if(v && /^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+  return v;
+}
+function getTotal(doc){
+  const t=[...doc.getElementsByTagName('*')].find(e=>e.localName==='ImportoTotaleDocumento');
+  if(!t) return null;
+  return parseMoney(t.textContent);
+}
+async function importInvoiceXMLs(){
+  const files=[...(document.getElementById('invXml').files||[])];
+  if(!files.length){alert('Seleziona almeno un XML');return;}
+  const invType=document.getElementById('invType').value;
+  const cdcId=document.getElementById('invCdc').value||'';
+  let ok=0,fail=0;
+  document.getElementById('invLog').textContent='⏳ Import XML...';
+  for(const f of files){
+    try{
+      const xml=await f.text();
+      const doc=new DOMParser().parseFromString(xml,'text/xml');
+      const party=getPartyFromFattura(doc) || 'Fornitore';
+      const number=getDocNumber(doc);
+      const date=getDocDate(doc);
+      const total=getTotal(doc);
+      const out=await createInvoice(party,date,number,total,cdcId,invType,'XML:'+f.name);
+      if(out.ok) ok++; else fail++;
+    }catch(e){fail++;}
+  }
+  await loadAll(); renderInvoices();
+  document.getElementById('invLog').textContent=`✅ Import XML: OK=${ok}, FAIL=${fail}`;
+}
+async function importInvoiceFromText(){
+  const txt=document.getElementById('pasteInvText').value;
+  if(!txt.trim()){alert('Incolla il testo fattura');return;}
+  const invType=document.getElementById('invType').value;
+  const cdcId=document.getElementById('invCdc').value||'';
+  const r=extractInvoiceFromText(txt);
+  const out=await createInvoice(r.party,r.date,r.number,r.total,cdcId,invType,'TESTO');
+  await loadAll(); renderInvoices();
+  document.getElementById('invLog').textContent=out.ok?`✅ Fattura creata: ${r.party||'-'} • € ${fmtEUR(r.total)}`:`❌ Non riesco: ${out.reason}`;
+}
+async function importInvoicePDFs(){
+  const files=[...(document.getElementById('invPdf').files||[])];
+  if(!files.length){alert('Seleziona almeno un PDF');return;}
+  const invType=document.getElementById('invType').value;
+  const cdcId=document.getElementById('invCdc').value||'';
+  let ok=0,fail=0;
+  document.getElementById('invLog').textContent='⏳ Import PDF...';
+  for(const f of files){
+    try{
+      const txt=await pdfToText(f);
+      const r=extractInvoiceFromText(txt);
+      const out=await createInvoice(r.party,r.date,r.number,r.total,cdcId,invType,'PDF:'+f.name);
+      if(out.ok) ok++; else fail++;
+    }catch(e){fail++;}
+  }
+  await loadAll(); renderInvoices();
+  document.getElementById('invLog').textContent=`✅ Import PDF: OK=${ok}, FAIL=${fail}`;
+}
+
+/* ====================== Bank import + map ====================== */
+function detectSep(line){
+  const opt=document.getElementById('bankSep').value;
+  if(opt!=='auto') return opt==='\t'?'\t':opt;
+  const comma=(line.match(/,/g)||[]).length, semi=(line.match(/;/g)||[]).length;
+  return semi>comma?';':',';
+}
+function parseCSVRow(line,sep){
+  const out=[]; let cur=''; let inQ=false;
+  for(let i=0;i<line.length;i++){
+    const ch=line[i];
+    if(ch=='"'){ if(inQ && line[i+1]=='"'){cur+='"';i++;} else inQ=!inQ; }
+    else if(ch===sep && !inQ){ out.push(cur); cur=''; }
+    else cur+=ch;
+  }
+  out.push(cur);
+  return out.map(x=>(x??'').toString().trim());
+}
+function parseDateSmart(x){
+  if(!x) return null;
+  const v=(''+x).trim();
+  const fmt=document.getElementById('bankDateFmt').value;
+  const tryDMY=(str)=>{ const m=str.match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/); if(!m) return null;
+    let dd=parseInt(m[1]), mm=parseInt(m[2]), yy=parseInt(m[3]); if(yy<100) yy+=2000;
+    return String(yy).padStart(4,'0')+'-'+String(mm).padStart(2,'0')+'-'+String(dd).padStart(2,'0'); };
+  const tryYMD=(str)=>{ const m=str.match(/(\d{4})-(\d{1,2})-(\d{1,2})/); if(!m) return null;
+    return String(m[1]).padStart(4,'0')+'-'+String(m[2]).padStart(2,'0')+'-'+String(m[3]).padStart(2,'0'); };
+  if(fmt==='dd/mm/yyyy') return tryDMY(v);
+  if(fmt==='yyyy-mm-dd') return tryYMD(v);
+  return tryYMD(v)||tryDMY(v);
+}
+function populateMapSelects(){
+  const make=(id)=>{
+    const sel=document.getElementById(id); sel.innerHTML='';
+    bankHeaders.forEach((h,i)=>{ const opt=document.createElement('option'); opt.value=String(i); opt.textContent=`${i+1}. ${h}`; sel.appendChild(opt); });
+  };
+  make('mapDate'); make('mapDesc'); make('mapAmt');
+  document.getElementById('bankMapHint').textContent=bankHeaders.length?("Header: "+bankHeaders.join(" | ")):"";
+}
+function parseBankUsingMap(){
+  const idxD=parseInt(document.getElementById('mapDate').value,10);
+  const idxS=parseInt(document.getElementById('mapDesc').value,10);
+  const idxA=parseInt(document.getElementById('mapAmt').value,10);
+  const out=[];
+  for(const cols of bankRows){
+    const date=parseDateSmart(cols[idxD]);
+    const desc=cols[idxS]||'';
+    const amt=parseMoney(cols[idxA]);
+    if(!date||!desc||!isFinite(amt)) continue;
+    out.push({
+      id:uuid(), date, desc, amount:amt, account:'banca',
+      cat:autoCategory(desc,amt), cdcId:'',
+      reconciledType:null, // payroll|f24|invoice
+      reconciledId:null,   // string (for payroll/f24) or null
+      reconciledIds:null   // array for invoices (cumulativo)
+    });
+  }
+  return out;
+}
+function parseBankRaw(raw){
+  const lines=raw.split(/\r\n|\n/).filter(l=>l&&l.trim());
+  if(!lines.length) throw new Error('CSV vuoto');
+  const sep=detectSep(lines[0]);
+  bankHeaders=parseCSVRow(lines[0],sep);
+  bankRows=[];
+  for(let i=1;i<lines.length;i++){
+    const cols=parseCSVRow(lines[i],sep);
+    if(cols.length>=2) bankRows.push(cols);
+  }
+  populateMapSelects();
+  const H=bankHeaders.map(norm);
+  const findIdx=(keys)=>H.findIndex(h=>keys.some(k=>h.includes(k)));
+  const idxDate=findIdx(['data','contabile','valuta']);
+  const idxDesc=findIdx(['descrizione','causale','operazione','dettaglio']);
+  const idxAmt=findIdx(['importo','addebito','accredito']);
+  document.getElementById('mapDate').value=String(Math.max(0,idxDate));
+  document.getElementById('mapDesc').value=String(Math.max(0, idxDesc>=0?idxDesc:(H.length>1?1:0)));
+  document.getElementById('mapAmt').value=String(Math.max(0, idxAmt>=0?idxAmt:(H.length>2?2:0)));
+  bank=parseBankUsingMap();
+}
+async function importBank(){
+  const f=document.getElementById('bankFile').files[0];
+  if(!f){alert('Seleziona un CSV');return;}
+  const raw=await f.text(); bankRaw=raw;
+  parseBankRaw(raw);
+  await clear('bank');
+  for(const m of bank) await put('bank',m);
+  await put('meta',{k:'bankRaw',v:bankRaw});
+  await put('meta',{k:'bankHeaders',v:bankHeaders});
+  await put('meta',{k:'bankRows',v:bankRows});
+  await loadAll();
+  renderBank(); renderDashboard(); renderReport(); renderPrimaNota();
+  alert('✅ Movimenti importati');
+}
+async function reparseBankWithMap(){
+  if(!bankRaw){alert('Prima importa un CSV');return;}
+  bank=parseBankUsingMap();
+  await clear('bank');
+  for(const m of bank) await put('bank',m);
+  await loadAll();
+  renderBank(); renderDashboard(); renderReport(); renderPrimaNota();
+  alert('✅ Ricalcolo completato');
+}
+async function setBankCat(id,cat){
+  const m=bank.find(x=>x.id===id); if(!m) return;
+  m.cat=cat; await put('bank',m); await loadAll();
+  renderBank(); renderReport(); renderPrimaNota();
+}
+async function setBankCdc(id,cdcId){
+  const m=bank.find(x=>x.id===id); if(!m) return;
+  m.cdcId=cdcId; await put('bank',m); await loadAll();
+  renderBank(); renderReport(); renderPrimaNota();
+}
+
+/* ====================== Manual ====================== */
+async function addManual(){
+  const date=document.getElementById('mDate').value;
+  const account=document.getElementById('mAccount').value;
+  const cat=document.getElementById('mCat').value;
+  const desc=document.getElementById('mDesc').value.trim();
+  const cdcId=document.getElementById('mCdc').value||'';
+  const amt=parseFloat(document.getElementById('mAmt').value)||0;
+  if(!date||!desc||amt===0){alert('Compila data, descrizione e importo (≠0).');return;}
+  await put('manual',{id:uuid(),date,account,cat,cdcId,desc,amount:amt});
+  await loadAll(); renderManual(); renderDashboard(); renderReport(); renderPrimaNota();
+  document.getElementById('mDesc').value=''; document.getElementById('mAmt').value='';
+}
+async function deleteManual(id){
+  await del('manual',id);
+  await loadAll(); renderManual(); renderDashboard(); renderReport(); renderPrimaNota();
+}
+function renderManual(){
+  const tb=document.getElementById('manTbody'); tb.innerHTML='';
+  const rows=[...manual].sort((a,b)=>a.date<b.date?-1:1);
+  for(const m of rows){
+    const cdcName=(cdcs.find(c=>c.id===m.cdcId)?.name)||'—';
+    tb.insertAdjacentHTML('beforeend',`<tr>
+      <td class="mono">${m.date}</td><td>${m.account==='banca'?'Banca':'Cassa'}</td>
+      <td>${escapeHtml(m.desc)}</td><td>${escapeHtml(m.cat||'Altro')}</td><td>${escapeHtml(cdcName)}</td>
+      <td class="num"><b>${m.amount<0?'-':''}€ ${fmtEUR(Math.abs(m.amount))}</b></td>
+      <td class="num"><button class="btn danger smallbtn" onclick="deleteManual('${m.id}')">X</button></td>
+    </tr>`);
+  }
+}
+
+/* ====================== Employees + Payroll ====================== */
+async function addEmployee(){
+  const name=document.getElementById('eName').value.trim();
+  const net=parseFloat(document.getElementById('eNet').value)||0;
+  const payDay=parseInt(document.getElementById('ePayDay').value||'27',10);
+  const cdcId=document.getElementById('eCdc').value||'';
+  if(!name||net<=0){alert('Inserisci nome e netto.');return;}
+  await put('employees',{id:uuid(),name,net,payDay:(isFinite(payDay)?payDay:27),cdcId});
+  document.getElementById('eName').value=''; document.getElementById('eNet').value='';
+  await loadAll();
+}
+async function generatePayroll(){
+  const ym=document.getElementById('payMonth').value;
+  if(!ym){alert('Seleziona un mese.');return;}
+  const existing=new Set(payroll.filter(p=>p.month===ym && p.source!=='PDF').map(p=>p.employeeId));
+  let created=0;
+  for(const e of employees){
+    if(existing.has(e.id)) continue;
+    const due=monthToISODate(ym, e.payDay||27);
+    await put('payroll',{id:uuid(),month:ym,employeeId:e.id,employeeName:e.name,due,amount:-Math.abs(e.net),cdcId:e.cdcId||'',status:'open',paidDate:null,bankIds:[],source:'MANUALE'});
+    created++;
+  }
+  await loadAll(); renderPayroll();
+  alert(`✅ Paghe create: ${created}`);
+}
+async function deletePayroll(id){
+  const p=payroll.find(x=>x.id===id); if(!p) return;
+  if(p.status==='paid' && p.bankIds?.length){
+    for(const bid of p.bankIds){
+      const bm=bank.find(b=>b.id===bid);
+      if(bm){ bm.reconciledType=null; bm.reconciledId=null; bm.reconciledIds=null; bm.cat=autoCategory(bm.desc,bm.amount); await put('bank',bm); }
+    }
+  }
+  await del('payroll',id);
+  await loadAll();
+  renderPayroll(); renderBank(); renderDashboard(); renderPrimaNota(); renderReport();
+}
+function renderPayroll(){
+  const tb=document.getElementById('payTbody'); tb.innerHTML='';
+  const rows=[...payroll].sort((a,b)=>(a.due<b.due?-1:1));
+  for(const p of rows){
+    const st=p.status==='paid'?'<span class="pill ok">Pagata</span>':'<span class="pill warn">Aperta</span>';
+    const cdcName=(cdcs.find(c=>c.id===p.cdcId)?.name)||'—';
+    tb.insertAdjacentHTML('beforeend',`<tr>
+      <td class="mono">${p.month}</td>
+      <td>${escapeHtml(p.employeeName)} <span class="badge">${escapeHtml(p.source||'')}</span></td>
+      <td class="mono">${p.due||'-'}</td>
+      <td>${escapeHtml(cdcName)}</td>
+      <td class="num"><b>€ ${fmtEUR(Math.abs(p.amount))}</b></td>
+      <td>${st}<div style="margin-top:6px"><button class="btn danger smallbtn" onclick="deletePayroll('${p.id}')">Elimina</button></div></td>
+    </tr>`);
+  }
+}
+
+/* ====================== F24 ====================== */
+async function addF24(){
+  const tipo=document.getElementById('fTipo').value;
+  const periodo=document.getElementById('fPeriodo').value;
+  const due=document.getElementById('fDue').value;
+  const amt=parseFloat(document.getElementById('fAmt').value)||0;
+  const note=document.getElementById('fNote').value.trim();
+  const cdcId=document.getElementById('fCdc').value||'';
+  if(!tipo||!due||amt<=0){alert('Compila tipo, scadenza e importo.');return;}
+  await put('f24',{id:uuid(),tipo,periodo:periodo||null,due,amount:-Math.abs(amt),note,cdcId,status:'open',paidDate:null,bankIds:[],source:'MANUALE'});
+  await loadAll(); renderF24();
+  document.getElementById('fAmt').value=''; document.getElementById('fNote').value='';
+}
+async function deleteF24(id){
+  const x=f24.find(v=>v.id===id); if(!x) return;
+  if(x.status==='paid' && x.bankIds?.length){
+    for(const bid of x.bankIds){
+      const bm=bank.find(b=>b.id===bid);
+      if(bm){ bm.reconciledType=null; bm.reconciledId=null; bm.reconciledIds=null; bm.cat=autoCategory(bm.desc,bm.amount); await put('bank',bm); }
+    }
+  }
+  await del('f24',id);
+  await loadAll();
+  renderF24(); renderBank(); renderDashboard(); renderPrimaNota(); renderReport();
+}
+function renderF24(){
+  const tb=document.getElementById('f24Tbody'); tb.innerHTML='';
+  const rows=[...f24].sort((a,b)=>a.due<b.due?-1:1);
+  for(const x of rows){
+    const st=x.status==='paid'?'<span class="pill ok">Pagato</span>':'<span class="pill warn">Aperto</span>';
+    const cdcName=(cdcs.find(c=>c.id===x.cdcId)?.name)||'—';
+    tb.insertAdjacentHTML('beforeend',`<tr>
+      <td>${escapeHtml(x.tipo||'Altro')} <span class="badge">${escapeHtml(x.source||'')}</span></td>
+      <td class="mono">${x.periodo||'-'}</td>
+      <td class="mono">${x.due}</td>
+      <td>${escapeHtml(cdcName)}</td>
+      <td class="num"><b>€ ${fmtEUR(Math.abs(x.amount))}</b></td>
+      <td>${st}<div class="muted">${escapeHtml(x.note||'')}</div><div style="margin-top:6px"><button class="btn danger smallbtn" onclick="deleteF24('${x.id}')">Elimina</button></div></td>
+    </tr>`);
+  }
+}
+
+/* ====================== Invoices ====================== */
+async function deleteInvoice(id){
+  const inv=invoices.find(x=>x.id===id); if(!inv) return;
+  if(inv.status==='paid' && inv.bankIds?.length){
+    for(const bid of inv.bankIds){
+      const bm=bank.find(b=>b.id===bid);
+      if(bm && bm.reconciledType==='invoice'){
+        // if bank movement links multiple invoices, remove this one
+        const ids = (bm.reconciledIds||[]).filter(x=>x!==id);
+        if(ids.length===0){
+          bm.reconciledType=null; bm.reconciledId=null; bm.reconciledIds=null;
+          bm.cat=autoCategory(bm.desc,bm.amount);
+        }else{
+          bm.reconciledIds = ids;
+        }
+        await put('bank', bm);
+      }
+    }
+  }
+  await del('invoices',id);
+  await loadAll();
+  renderInvoices(); renderBank(); renderDashboard(); renderPrimaNota(); renderReport();
+}
+function renderInvoices(){
+  const tb=document.getElementById('invTbody'); tb.innerHTML='';
+  const q=norm(document.getElementById('invFilter')?.value||'');
+  const rows=[...invoices].filter(i=>!q||norm(i.party).includes(q)).sort((a,b)=>a.date<b.date?-1:1);
+  for(const inv of rows){
+    const st=inv.status==='paid'?'<span class="pill ok">Pagata</span>':'<span class="pill warn">Aperta</span>';
+    const cdcName=(cdcs.find(c=>c.id===inv.cdcId)?.name)||'—';
+    const sign = inv.total>=0 ? '' : '-';
+    const typeBadge = inv.type==='vendita' ? '<span class="badge">Vendita</span>' : '<span class="badge">Acquisto</span>';
+    tb.insertAdjacentHTML('beforeend',`<tr>
+      <td class="mono">${inv.date}</td>
+      <td>${escapeHtml(inv.party)} ${typeBadge} <div class="muted">${escapeHtml(inv.source||'')}</div></td>
+      <td class="mono">${escapeHtml(inv.number||'-')}</td>
+      <td>${escapeHtml(cdcName)}</td>
+      <td class="num"><b>${sign}€ ${fmtEUR(Math.abs(inv.total))}</b></td>
+      <td>${st}<div style="margin-top:6px"><button class="btn danger smallbtn" onclick="deleteInvoice('${inv.id}')">Elimina</button></div></td>
+    </tr>`);
+  }
+  if(!rows.length) tb.innerHTML='<tr><td colspan="6" class="muted">Nessuna fattura ancora.</td></tr>';
+}
+
+/* ====================== Bank rendering ====================== */
+function catSelectHtml(id,current){
+  return `<select onchange="setBankCat('${id}', this.value)" style="padding:6px 8px;border-radius:10px;border:1px solid #d1d5db">
+    ${CAT_OPTS.map(o=>`<option value="${o}" ${o===current?'selected':''}>${o}</option>`).join('')}
+  </select>`;
+}
+function cdcSelectHtml(id,current){
+  const opts=[{id:'',name:'—'},...cdcs];
+  return `<select onchange="setBankCdc('${id}', this.value)" style="padding:6px 8px;border-radius:10px;border:1px solid #d1d5db">
+    ${opts.map(o=>`<option value="${o.id}" ${o.id===current?'selected':''}>${escapeHtml(o.name)}</option>`).join('')}
+  </select>`;
+}
+function renderBank(){
+  const q=norm(document.getElementById('bankFilter').value||'');
+  const rows=bank.filter(m=>!q||norm(m.desc).includes(q)).sort((a,b)=>a.date<b.date?-1:1);
+  const tb=document.getElementById('bankTbody'); tb.innerHTML='';
+  for(const m of rows.slice(0,1600)){
+    let st=m.reconciledType?'<span class="pill ok">Riconciliato</span>':'<span class="pill warn">Aperto</span>';
+    let info='';
+    if(m.reconciledType==='payroll') info='Paga';
+    if(m.reconciledType==='f24') info='F24';
+    if(m.reconciledType==='invoice') info='Fattura/e';
+    let extra='';
+    if(m.reconciledType==='invoice' && (m.reconciledIds||[]).length){
+      const labels=(m.reconciledIds||[]).map(id=>invoices.find(i=>i.id===id)).filter(Boolean).map(i=>i.number||'fattura').join(', ');
+      extra = `<div class="muted">✅ ${escapeHtml(labels)}</div>`;
+    } else if(info){
+      extra = `<div class="muted">✅ ${info}</div>`;
+    }
+    tb.insertAdjacentHTML('beforeend',`<tr>
+      <td class="mono">${m.date}</td>
+      <td>${escapeHtml(m.desc)} ${extra}</td>
+      <td>${catSelectHtml(m.id, m.cat||'Altro')}</td>
+      <td>${cdcSelectHtml(m.id, m.cdcId||'')}</td>
+      <td class="num"><b>${m.amount<0?'-':''}€ ${fmtEUR(Math.abs(m.amount))}</b></td>
+      <td>${st}</td>
+    </tr>`);
+  }
+}
+
+/* ====================== Dashboard ====================== */
+function sumByAccountInRange(account,from,to){
+  let sum=0;
+  if(account==='banca'){
+    for(const m of bank) if(m.date>=from && m.date<=to) sum+=m.amount;
+    for(const m of manual) if(m.account==='banca' && m.date>=from && m.date<=to) sum+=m.amount;
+  } else {
+    for(const m of manual) if(m.account==='cassa' && m.date>=from && m.date<=to) sum+=m.amount;
+  }
+  return sum;
+}
+function renderDashboard(){
+  const period=document.getElementById('dashPeriod').value;
+  const from=(period==='mese')?startOfThisMonthISO():'0000-01-01';
+  const to=todayISO();
+  const iniB=parseFloat(document.getElementById('saldoIniBanca').value)||0;
+  const realB=parseFloat(document.getElementById('saldoRealeBanca').value)||0;
+  const iniC=parseFloat(document.getElementById('saldoIniCassa').value)||0;
+  const realC=parseFloat(document.getElementById('saldoRealeCassa').value)||0;
+  const attB=iniB + sumByAccountInRange('banca',from,to);
+  const attC=iniC + sumByAccountInRange('cassa',from,to);
+  document.getElementById('bancaAtteso').textContent='€ '+fmtEUR(attB);
+  document.getElementById('bancaDiff').textContent='€ '+fmtEUR(realB-attB);
+  document.getElementById('cassaAtteso').textContent='€ '+fmtEUR(attC);
+  document.getElementById('cassaDiff').textContent='€ '+fmtEUR(realC-attC);
+}
+
+
+/* ====================== Invoice reference parsing (from bank causale) ====================== */
+function parseInvoiceRefs(desc){
+  // Supports: "N 123", "N123", "saldo fattura N 123", "fatt. N123", "FT N 2025-003", "N 12-13-14"
+  const s = (desc||'').toString();
+  const up = s.toUpperCase();
+  const refs = new Set();
+
+  // 1) patterns like "FATTURA N 123" / "FATT. N123" / "SALDO FATTURA N 123"
+  const re1 = /\b(?:FATTURA|FATT\.|FATT|FT|INVOICE|DOC)\b[^\dA-Z]{0,10}\bN\b[^\dA-Z]{0,6}([A-Z0-9][A-Z0-9\/\-]{0,20})/g;
+  let m;
+  while((m=re1.exec(up))!==null){ refs.add(m[1]); }
+
+  // 2) simple "N 123" / "N123" anywhere (your standard)
+  const re2 = /\bN\b[^\dA-Z]{0,6}([A-Z0-9][A-Z0-9\/\-]{0,20})/g;
+  while((m=re2.exec(up))!==null){ refs.add(m[1]); }
+  const re2b = /\bN([0-9][0-9A-Z\/\-]{0,20})\b/g;
+  while((m=re2b.exec(up))!==null){ refs.add(m[1]); }
+
+  // 3) split sequences like "N 12-13-14" -> 12,13,14
+  const out = [];
+  for(const r of refs){
+    if(/^\d+(?:-\d+){1,6}$/.test(r)) r.split('-').forEach(x=>out.push(x));
+    else out.push(r);
+  }
+  return Array.from(new Set(out.map(x=>x.replace(/^0+/,'')||'0'))).filter(Boolean);
+}
+function normalizeInvNumber(n){
+  if(!n) return null;
+  return n.toString().toUpperCase().trim()
+    .replace(/\s+/g,'')
+    .replace(/^N/,'')
+    .replace(/^0+/,'') || '0';
+}
+
+/* ====================== Reconciliation engine (subset sums) ====================== */
+function combosUpToK(arr,k){
+  const idx=arr.map((_,i)=>i); const out=[];
+  const k2=Math.min(k,3,arr.length);
+  for(let r=1;r<=k2;r++){
+    const comb=(start,chosen)=>{
+      if(chosen.length===r){out.push(chosen.slice());return;}
+      for(let i=start;i<idx.length;i++){chosen.push(idx[i]); comb(i+1,chosen); chosen.pop();}
+    };
+    comb(0,[]);
+  }
+  return out;
+}
+function bestComboForTarget(movs,targetAbs,tolAmt){
+  const k=parseInt(document.getElementById('maxParts').value||'2',10);
+  const combs=combosUpToK(movs,k);
+  let best=null;
+  for(const comb of combs){
+    const sum=comb.reduce((acc,i)=>acc+Math.abs(movs[i].amount),0);
+    const diff=Math.abs(sum-targetAbs);
+    if(diff<=tolAmt){
+      const score=100 - Math.min(100,(diff/tolAmt)*60) - (comb.length-1)*8;
+      if(!best||score>best.score) best={score,comb,sum,diff};
+    }
+  }
+  return best;
+}
+function bestInvoiceSubsetForMove(invList, targetAbs, tolAmt){
+  // for cumulativo: pick subset of invoices whose abs(total) sums to bank move abs
+  const maxInv=3; // cap for speed
+  const invs=invList.slice(0,18);
+  const idx=invs.map((_,i)=>i);
+  const out=[];
+  for(let r=1;r<=Math.min(maxInv,invs.length);r++){
+    const comb=(start,chosen)=>{
+      if(chosen.length===r){out.push(chosen.slice());return;}
+      for(let i=start;i<idx.length;i++){chosen.push(idx[i]); comb(i+1,chosen); chosen.pop();}
+    };
+    comb(0,[]);
+  }
+  let best=null;
+  for(const comb of out){
+    const sum=comb.reduce((acc,i)=>acc+Math.abs(invs[i].total),0);
+    const diff=Math.abs(sum-targetAbs);
+    if(diff<=tolAmt){
+      const score=100 - Math.min(100,(diff/tolAmt)*60) - (comb.length-1)*10;
+      if(!best||score>best.score) best={score,comb,sum,diff,invs};
+    }
+  }
+  return best;
+}
+
+
+async function autoConfirmRecProps(){
+  const enabled = document.getElementById('autoConfirm')?.checked;
+  const mode = document.getElementById('autoMode')?.value || 'after';
+  const thr = parseInt(document.getElementById('autoScore')?.value || '92', 10) || 92;
+  if(!enabled || mode==='off') return {done:0, skipped:0};
+
+  const usedBank = new Set();
+  let done=0, skipped=0;
+  const ordered = [...recprops].sort((a,b)=>b.score-a.score);
+
+  for(const p of ordered){
+    if((p.score||0) < thr) continue;
+
+    // bank still open and not already used
+    const conflict = (p.bankIds||[]).some(bid => usedBank.has(bid) || (bank.find(b=>b.id===bid)?.reconciledType));
+    if(conflict){ skipped++; continue; }
+
+    // items still open
+    let openOk=true;
+    if(p.kind==='PAGA'){
+      const it=payroll.find(x=>x.id===p.itemIds?.[0]);
+      if(!it || it.status!=='open') openOk=false;
+    } else if(p.kind==='F24'){
+      const it=f24.find(x=>x.id===p.itemIds?.[0]);
+      if(!it || it.status!=='open') openOk=false;
+    } else {
+      for(const iid of (p.itemIds||[])){
+        const it=invoices.find(i=>i.id===iid);
+        if(!it || it.status!=='open'){ openOk=false; break; }
+      }
+    }
+    if(!openOk){ skipped++; continue; }
+
+    (p.bankIds||[]).forEach(bid=>usedBank.add(bid));
+    await confirmRec(p.id);
+    done++;
+  }
+  return {done, skipped};
+}
+
+async function runAutoReconcile(){
+  await clear('recprops'); recprops=[];
+  const tolAmt=parseFloat(document.getElementById('tolAmt').value)||3;
+  const tolDays=parseInt(document.getElementById('tolDays').value||'35',10)||35;
+
+  const openBankOut=bank.filter(b=>b.amount<0 && !b.reconciledType);
+
+  let made=0;
+
+  // PAYROLL
+  for(const p of payroll.filter(x=>x.status==='open')){
+    const cand=openBankOut.filter(b=>daysBetween(b.date,p.due)<=tolDays && norm(b.desc).includes(norm(p.employeeName))).sort((a,b)=>a.date<b.date?-1:1);
+    if(!cand.length) continue;
+    const best=bestComboForTarget(cand,Math.abs(p.amount),tolAmt);
+    if(!best) continue;
+    const bankIds=best.comb.map(i=>cand[i].id);
+    const label=bankIds.map(id=>{const bm=bank.find(b=>b.id===id); return bm?`${bm.date} • € ${fmtEUR(Math.abs(bm.amount))}`:'';}).join(" + ");
+    const prop={id:uuid(),kind:'PAGA',mode:'mov->item',itemIds:[p.id],itemLabel:`${p.month} • ${p.employeeName}`,bankIds,bankLabel:label,score:Math.round(best.score),why:`Somma € ${fmtEUR(best.sum)} (Δ € ${fmtEUR(best.diff)})`};
+    recprops.push(prop); await put('recprops',prop); made++;
+  }
+
+  // F24
+  for(const x of f24.filter(v=>v.status==='open')){
+    const cand=openBankOut.filter(b=>daysBetween(b.date,x.due)<=tolDays).filter(b=>{
+      const d=norm(b.desc);
+      return d.includes('f24')||d.includes('agenzia')||d.includes('entrate')||d.includes('inps')||d.includes('inail');
+    }).sort((a,b)=>a.date<b.date?-1:1);
+    if(!cand.length) continue;
+    const best=bestComboForTarget(cand,Math.abs(x.amount),tolAmt);
+    if(!best) continue;
+    const bankIds=best.comb.map(i=>cand[i].id);
+    const label=bankIds.map(id=>{const bm=bank.find(b=>b.id===id); return bm?`${bm.date} • € ${fmtEUR(Math.abs(bm.amount))}`:'';}).join(" + ");
+    const prop={id:uuid(),kind:'F24',mode:'mov->item',itemIds:[x.id],itemLabel:`${x.tipo||'F24'} • ${x.periodo||''}`,bankIds,bankLabel:label,score:Math.round(best.score),why:`Somma € ${fmtEUR(best.sum)} (Δ € ${fmtEUR(best.diff)})`};
+    recprops.push(prop); await put('recprops',prop); made++;
+  }
+
+  // INVOICES: 1) PRIORITÀ MASSIMA: numero fattura in causale (es. "N 123")
+//  - funziona sia per fornitori (uscite) che clienti (entrate)
+//  - se c'è anche il nome cliente/fornitore in descrizione, aumenta lo score
+const openInvAll = invoices.filter(i=>i.status==='open');
+for(const bm of bank.filter(b=>!b.reconciledType)){
+  const refs = parseInvoiceRefs(bm.desc);
+  if(!refs.length) continue;
+
+  // candidate invoices by number
+  const candInv = openInvAll.filter(inv=>{
+    const invNum = normalizeInvNumber(inv.number||'');
+    return invNum && refs.some(r=>normalizeInvNumber(r)===invNum);
+  });
+  if(!candInv.length) continue;
+
+  // if multiple invoices are referenced, propose subset for this single movement
+  if(candInv.length>=2){
+    const tolAmt=parseFloat(document.getElementById('tolAmt').value)||3;
+    const best=bestInvoiceSubsetForMove(candInv, Math.abs(bm.amount), tolAmt);
+    if(best){
+      const invIds=best.comb.map(i=>best.invs[i].id);
+      const invLabel=best.comb.map(i=>best.invs[i].number||'fattura').join(' + ');
+      let boost=0;
+      const d=norm(bm.desc);
+      const party = best.invs[best.comb[0]].party;
+      if(d.includes(norm(party))) boost=10;
+      const prop={id:uuid(),kind:'FATTURE',mode:'item->mov',itemIds:invIds,itemLabel:`${party} • ${invLabel}`,bankIds:[bm.id],bankLabel:`${bm.date} • € ${fmtEUR(Math.abs(bm.amount))}`,score:Math.min(100,Math.round(best.score+boost)),why:`Numeri: ${refs.join(', ')} • Somma fatture € ${fmtEUR(best.sum)} (Δ € ${fmtEUR(best.diff)})`};
+      recprops.push(prop); await put('recprops',prop); made++;
+      continue;
+    }
+  }
+
+  // best single invoice match
+  const tolAmt=parseFloat(document.getElementById('tolAmt').value)||3;
+  let bestInv=null;
+  for(const inv of candInv){
+    const diff=Math.abs(Math.abs(inv.total)-Math.abs(bm.amount));
+    if(diff>tolAmt) continue;
+    let score=96 - Math.min(60,(diff/tolAmt)*60); // starts high because number match
+    if(norm(bm.desc).includes(norm(inv.party))) score+=8;
+    if(!bestInv || score>bestInv.score) bestInv={inv,score,diff};
+  }
+  if(bestInv){
+    const inv=bestInv.inv;
+    const prop={id:uuid(),kind:'FATTURA',mode:'item->mov',itemIds:[inv.id],itemLabel:`${inv.party} • ${inv.number||''}`,bankIds:[bm.id],bankLabel:`${bm.date} • € ${fmtEUR(Math.abs(bm.amount))}`,score:Math.round(Math.min(100,bestInv.score)),why:`Numero in causale (N …). Δ € ${fmtEUR(bestInv.diff)}`};
+    recprops.push(prop); await put('recprops',prop); made++;
+  }
+}
+
+// INVOICES: 2) spezzato (più movimenti -> 1 fattura) per fornitori (uscite)
+const openInv = invoices.filter(i=>i.status==='open' && i.total<0);
+for(const inv of openInv){
+  const cand=openBankOut.filter(b=>daysBetween(b.date,inv.date)<=tolDays && norm(b.desc).includes(norm(inv.party))).sort((a,b)=>a.date<b.date?-1:1);
+  if(!cand.length) continue;
+  const best=bestComboForTarget(cand,Math.abs(inv.total),tolAmt);
+  if(!best) continue;
+  const bankIds=best.comb.map(i=>cand[i].id);
+  const label=bankIds.map(id=>{const bm=bank.find(b=>b.id===id); return bm?`${bm.date} • € ${fmtEUR(Math.abs(bm.amount))}`:'';}).join(" + ");
+  const prop={id:uuid(),kind:'FATTURA',mode:'mov->item',itemIds:[inv.id],itemLabel:`${inv.party} • ${inv.number||''}`,bankIds,bankLabel:label,score:Math.round(best.score),why:`Somma € ${fmtEUR(best.sum)} (Δ € ${fmtEUR(best.diff)})`};
+  recprops.push(prop); await put('recprops',prop); made++;
+}
+
+// INVOICES: 3) cumulativo (1 movimento -> più fatture) same supplier name in desc
+ cumulativo (1 movimento -> più fatture) same supplier name in desc
+  for(const bm of openBankOut){
+    const d=norm(bm.desc);
+    // find suppliers mentioned
+    const matchingInv = openInv.filter(inv=>d.includes(norm(inv.party)) && daysBetween(bm.date, inv.date)<=tolDays).sort((a,b)=>a.date<b.date?-1:1);
+    if(matchingInv.length<2) continue;
+    const best=bestInvoiceSubsetForMove(matchingInv, Math.abs(bm.amount), tolAmt);
+    if(!best) continue;
+    const invIds=best.comb.map(i=>best.invs[i].id);
+    const invLabel=best.comb.map(i=>best.invs[i].number||'fattura').join(' + ');
+    const prop={id:uuid(),kind:'FATTURE',mode:'item->mov',itemIds:invIds,itemLabel:`${matchingInv[0].party} • ${invLabel}`,bankIds:[bm.id],bankLabel:`${bm.date} • € ${fmtEUR(Math.abs(bm.amount))}`,score:Math.round(best.score),why:`Somma fatture € ${fmtEUR(best.sum)} (Δ € ${fmtEUR(best.diff)})`};
+    recprops.push(prop); await put('recprops',prop); made++;
+  }
+
+  await loadAll();
+
+  const mode = document.getElementById('autoMode')?.value || 'after';
+  let autoRes = {done:0, skipped:0};
+  if(document.getElementById('autoConfirm')?.checked && mode!=='off'){
+    autoRes = await autoConfirmRecProps();
+    await loadAll(); // refresh after confirmations
+  }
+
+  renderRecProps();
+  const left = recprops.length;
+  document.getElementById('ricHint').textContent = `Proposte create: ${made}. Auto: chiusi=${autoRes.done}, saltati=${autoRes.skipped}. Residue=${left}.`;
+}
+
+function renderRecProps(){
+  const tb=document.getElementById('ricTbody'); tb.innerHTML='';
+  const rows=[...recprops].sort((a,b)=>b.score-a.score);
+  for(const p of rows){
+    const cls=p.score>=85?'ok':(p.score>=65?'warn':'bad');
+    const kindPill = p.kind==='PAGA' ? 'warn' : (p.kind==='F24' ? 'bad' : 'ok');
+    tb.insertAdjacentHTML('beforeend',`<tr>
+      <td><span class="pill ${kindPill}">${escapeHtml(p.kind)}</span></td>
+      <td><div><b>${escapeHtml(p.itemLabel||'')}</b></div><div class="muted">${escapeHtml(p.why||'')}</div></td>
+      <td><div><b>${escapeHtml(p.bankLabel||'')}</b></div></td>
+      <td class="num"><span class="pill ${cls}">${p.score}</span></td>
+      <td class="num"><button class="btn ok smallbtn" onclick="confirmRec('${p.id}')">Conferma</button></td>
+    </tr>`);
+  }
+  if(!rows.length) tb.innerHTML='<tr><td colspan="5" class="muted">Nessuna proposta. Importa banca + crea scadenze (PDF/XML), poi esegui.</td></tr>';
+}
+
+async function confirmRec(propId){
+  const p=recprops.find(x=>x.id===propId); if(!p) return;
+
+  // mark bank
+  for(const bid of p.bankIds){
+    const bm=bank.find(b=>b.id===bid); if(!bm) continue;
+    if(p.kind==='PAGA'){ bm.reconciledType='payroll'; bm.reconciledId=p.itemIds[0]; bm.reconciledIds=null; bm.cat='Stipendi'; }
+    else if(p.kind==='F24'){ bm.reconciledType='f24'; bm.reconciledId=p.itemIds[0]; bm.reconciledIds=null; bm.cat='F24'; }
+    else { bm.reconciledType='invoice'; bm.reconciledId=null; bm.reconciledIds=p.itemIds.slice(); bm.cat='Fatture'; }
+    await put('bank',bm);
+  }
+
+  const paidDate = (bank.find(b=>b.id===p.bankIds[0])?.date) || todayISO();
+
+  if(p.kind==='PAGA'){
+    const item=payroll.find(x=>x.id===p.itemIds[0]);
+    if(item){ item.status='paid'; item.paidDate=paidDate; item.bankIds=p.bankIds.slice(); await put('payroll',item); }
+  } else if(p.kind==='F24'){
+    const item=f24.find(x=>x.id===p.itemIds[0]);
+    if(item){ item.status='paid'; item.paidDate=paidDate; item.bankIds=p.bankIds.slice(); await put('f24',item); }
+  } else {
+    // invoices (one or multiple)
+    for(const iid of p.itemIds){
+      const inv=invoices.find(i=>i.id===iid);
+      if(inv){
+        inv.status='paid'; inv.paidDate=paidDate;
+        inv.bankIds = Array.from(new Set([...(inv.bankIds||[]), ...p.bankIds]));
+        await put('invoices', inv);
+      }
+    }
+  }
+
+  await del('recprops',propId);
+  await loadAll();
+  renderBank(); renderPayroll(); renderF24(); renderInvoices(); renderRecProps(); renderDashboard(); renderPrimaNota(); renderReport();
+}
+
+/* ====================== Report + Prima nota ====================== */
+function renderReport(){
+  const ym=document.getElementById('repMonth').value || new Date().toISOString().slice(0,7);
+  document.getElementById('repMonth').value=ym;
+  const moves=[
+    ...bank.filter(m=>ymFromISO(m.date)===ym).map(m=>({cat:m.cat||'Altro',cdcId:m.cdcId||'',amount:m.amount})),
+    ...manual.filter(m=>ymFromISO(m.date)===ym).map(m=>({cat:m.cat||'Altro',cdcId:m.cdcId||'',amount:m.amount}))
+  ];
+  let inc=0,out=0;
+  for(const m of moves){ if(m.amount>0) inc+=m.amount; else out+=Math.abs(m.amount); }
+  document.getElementById('repIn').textContent='€ '+fmtEUR(inc);
+  document.getElementById('repOut').textContent='€ '+fmtEUR(out);
+  document.getElementById('repSaldo').textContent='€ '+fmtEUR(inc-out);
+
+  const groups=new Map();
+  const add=(k,m)=>{ if(!groups.has(k)) groups.set(k,{in:0,out:0}); const g=groups.get(k); if(m.amount>0) g.in+=m.amount; else g.out+=Math.abs(m.amount); };
+  for(const m of moves){
+    add('Categoria: '+m.cat,m);
+    const cdcName=(cdcs.find(c=>c.id===m.cdcId)?.name)||'—';
+    add('CDC: '+cdcName,m);
+  }
+  const rows=[...groups.entries()].sort((a,b)=>(b[1].out+b[1].in)-(a[1].out+a[1].in));
+  const tb=document.getElementById('repTbody'); tb.innerHTML='';
+  for(const [k,g] of rows){
+    tb.insertAdjacentHTML('beforeend',`<tr><td>${escapeHtml(k)}</td><td class="num">${g.in?('<b>€ '+fmtEUR(g.in)+'</b>'):'—'}</td><td class="num">${g.out?('<b>€ '+fmtEUR(g.out)+'</b>'):'—'}</td></tr>`);
+  }
+  if(!rows.length) tb.innerHTML='<tr><td colspan="3" class="muted">Nessun movimento nel mese selezionato.</td></tr>';
+}
+function renderPrimaNota(){
+  const from=document.getElementById('pnFrom').value || '0000-01-01';
+  const to=document.getElementById('pnTo').value || '9999-12-31';
+  const merged=[
+    ...bank.map(m=>({date:m.date,account:'Banca',desc:m.desc,cat:m.cat||'Altro',cdcId:m.cdcId||'',amount:m.amount})),
+    ...manual.map(m=>({date:m.date,account:m.account==='banca'?'Banca':'Cassa',desc:m.desc,cat:m.cat||'Altro',cdcId:m.cdcId||'',amount:m.amount}))
+  ].filter(m=>m.date>=from && m.date<=to).sort((a,b)=>a.date<b.date?-1:1);
+  let avere=0,dare=0;
+  const tb=document.getElementById('pnTbody'); tb.innerHTML='';
+  for(const m of merged){
+    const isIn=m.amount>0; const amt=Math.abs(m.amount);
+    if(isIn) avere+=amt; else dare+=amt;
+    const cdcName=(cdcs.find(c=>c.id===m.cdcId)?.name)||'—';
+    const causale=isIn?'Entrata':'Uscita';
+    tb.insertAdjacentHTML('beforeend',`<tr>
+      <td class="mono">${m.date}</td><td>${m.account}</td>
+      <td>${escapeHtml(causale)}<div class="muted">${escapeHtml(m.desc).slice(0,120)}</div></td>
+      <td>${escapeHtml(m.cat)}</td><td>${escapeHtml(cdcName)}</td>
+      <td class="num">${isIn?('<b>€ '+fmtEUR(amt)+'</b>'):'—'}</td>
+      <td class="num">${!isIn?('<b>€ '+fmtEUR(amt)+'</b>'):'—'}</td>
+    </tr>`);
+  }
+  document.getElementById('pnAvere').textContent='€ '+fmtEUR(avere);
+  document.getElementById('pnDare').textContent='€ '+fmtEUR(dare);
+  document.getElementById('pnSaldo').textContent='€ '+fmtEUR(avere-dare);
+}
+
+/* ====================== Export/Backup/Settings ====================== */
+function toCSV(rows){
+  const esc=(v)=>{const s=(v??'').toString(); return /[\"\n;]/.test(s)?('"' + s.replace(/"/g,'""') + '"'):s;};
+  return rows.map(r=>r.map(esc).join(';')).join('\n');
+}
+function exportCSV(){
+  const rows=[['Data','Conto','Categoria','CDC','Entrate(Avere)','Uscite(Dare)','Descrizione']];
+  const merged=[
+    ...bank.map(m=>({date:m.date,account:'Banca',desc:m.desc,cat:m.cat||'Altro',cdcId:m.cdcId||'',amount:m.amount})),
+    ...manual.map(m=>({date:m.date,account:m.account==='banca'?'Banca':'Cassa',desc:m.desc,cat:m.cat||'Altro',cdcId:m.cdcId||'',amount:m.amount}))
+  ].sort((a,b)=>a.date<b.date?-1:1);
+  for(const m of merged){
+    const isIn=m.amount>0;
+    const cdcName=(cdcs.find(c=>c.id===m.cdcId)?.name)||'';
+    rows.push([m.date,m.account,m.cat,cdcName,isIn?fmtEUR(Math.abs(m.amount)):'',!isIn?fmtEUR(Math.abs(m.amount)):'',m.desc]);
+  }
+  const csv=toCSV(rows);
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='prima_nota_totale.csv'; a.click(); URL.revokeObjectURL(a.href);
+}
+async function backupJSON(){
+  const payload={
+    bank:await getAll('bank'), manual:await getAll('manual'), employees:await getAll('employees'),
+    payroll:await getAll('payroll'), f24:await getAll('f24'), invoices:await getAll('invoices'),
+    cdc:await getAll('cdc'), meta:await getAll('meta'), recprops:await getAll('recprops')
+  };
+  const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='backup_contabilita_totale.json'; a.click(); URL.revokeObjectURL(a.href);
+}
+async function restoreJSON(ev){
+  const f=ev.target.files[0]; if(!f) return;
+  let data=null; try{data=JSON.parse(await f.text());}catch{alert('JSON non valido');return;}
+  if(!confirm('Ripristinare i dati? Sovrascrive tutto.')) return;
+  for(const s of ['bank','manual','employees','payroll','f24','invoices','cdc','meta','recprops']) await clear(s);
+  for(const x of (data.bank||[])) await put('bank',x);
+  for(const x of (data.manual||[])) await put('manual',x);
+  for(const x of (data.employees||[])) await put('employees',x);
+  for(const x of (data.payroll||[])) await put('payroll',x);
+  for(const x of (data.f24||[])) await put('f24',x);
+  for(const x of (data.invoices||[])) await put('invoices',x);
+  for(const x of (data.cdc||[])) await put('cdc',x);
+  for(const x of (data.meta||[])) await put('meta',x);
+  for(const x of (data.recprops||[])) await put('recprops',x);
+  await loadAll();
+  populateCdcSelects();
+  renderBank(); renderManual(); renderPayroll(); renderF24(); renderInvoices(); renderCdcs(); renderRecProps(); renderDashboard(); renderPrimaNota(); renderReport();
+  alert('✅ Ripristino completato');
+  ev.target.value='';
+}
+async function resetAll(){
+  if(!confirm('Sicuro? Cancella tutto.')) return;
+  for(const s of ['bank','manual','employees','payroll','f24','invoices','cdc','meta','recprops']) await clear(s);
+  bankRaw=null; bankHeaders=[]; bankRows=[];
+  bank=[]; manual=[]; employees=[]; payroll=[]; f24=[]; invoices=[]; cdcs=[]; recprops=[];
+  settings={saldoIniBanca:0,saldoRealeBanca:0,saldoIniCassa:0,saldoRealeCassa:0};
+  document.getElementById('saldoIniBanca').value=0;
+  document.getElementById('saldoRealeBanca').value=0;
+  document.getElementById('saldoIniCassa').value=0;
+  document.getElementById('saldoRealeCassa').value=0;
+  populateCdcSelects();
+  renderBank(); renderManual(); renderPayroll(); renderF24(); renderInvoices(); renderCdcs(); renderRecProps(); renderDashboard(); renderPrimaNota(); renderReport();
+  alert('✅ Dati cancellati');
+}
+function saveSettings(){
+  settings.saldoIniBanca=parseFloat(document.getElementById('saldoIniBanca').value)||0;
+  settings.saldoRealeBanca=parseFloat(document.getElementById('saldoRealeBanca').value)||0;
+  settings.saldoIniCassa=parseFloat(document.getElementById('saldoIniCassa').value)||0;
+  settings.saldoRealeCassa=parseFloat(document.getElementById('saldoRealeCassa').value)||0;
+  put('meta',{k:'settings',v:settings}).catch(()=>{});
+}
+
+/* ====================== Load all ====================== */
+async function loadAll(){
+  bank=await getAll('bank');
+  manual=await getAll('manual');
+  employees=await getAll('employees');
+  payroll=await getAll('payroll');
+  f24=await getAll('f24');
+  invoices=await getAll('invoices');
+  cdcs=await getAll('cdc');
+  recprops=await getAll('recprops');
+  const meta=await getAll('meta');
+  const m=Object.fromEntries(meta.map(x=>[x.k,x.v]));
+  bankRaw=m.bankRaw||bankRaw;
+  bankHeaders=m.bankHeaders||bankHeaders;
+  bankRows=m.bankRows||bankRows;
+  settings=m.settings||settings;
+  document.getElementById('saldoIniBanca').value=settings.saldoIniBanca??0;
+  document.getElementById('saldoRealeBanca').value=settings.saldoRealeBanca??0;
+  document.getElementById('saldoIniCassa').value=settings.saldoIniCassa??0;
+  document.getElementById('saldoRealeCassa').value=settings.saldoRealeCassa??0;
+  if(bankHeaders.length) populateMapSelects();
+}
+
+/* ====================== Init ====================== */
+(function init(){
+  const iso=todayISO();
+  document.getElementById('mDate').value=iso;
+  document.getElementById('fDue').value=iso;
+  document.getElementById('pnTo').value=iso;
+  document.getElementById('pnFrom').value=startOfThisMonthISO();
+  document.getElementById('payMonth').value=iso.slice(0,7);
+  document.getElementById('fPeriodo').value=iso.slice(0,7);
+  document.getElementById('repMonth').value=iso.slice(0,7);
+
+  openDB().then(loadAll).then(async ()=>{
+    if(!cdcs.length){
+      for(const n of ['Sede','Cantiere A','Cantiere B']) await put('cdc',{id:uuid(),name:n});
+      await loadAll();
+    }
+    populateCdcSelects();
+    renderBank(); renderManual(); renderPayroll(); renderF24(); renderInvoices(); renderCdcs(); renderRecProps(); renderDashboard(); renderPrimaNota(); renderReport();
+  });
+})();
+</script>
+</body>
+</html>
